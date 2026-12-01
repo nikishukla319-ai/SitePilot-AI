@@ -1,42 +1,6 @@
 
 const openRouterUrl = "https://openrouter.ai/api/v1/chat/completions";
 
-const getRetryAfterSeconds = (headers) => {
-    const retryAfter = headers.get("retry-after");
-
-    if (retryAfter) {
-        const retryAfterSeconds = Number(retryAfter);
-        if (Number.isFinite(retryAfterSeconds)) {
-            return Math.max(0, Math.ceil(retryAfterSeconds));
-        }
-
-        const retryAt = Date.parse(retryAfter);
-        if (Number.isFinite(retryAt)) {
-            return Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
-        }
-    }
-
-    const resetAt = Number(headers.get("x-ratelimit-reset"));
-    if (Number.isFinite(resetAt) && resetAt > 0) {
-        return Math.max(0, Math.ceil((resetAt - Date.now()) / 1000));
-    }
-
-    return null;
-};
-
-const formatWait = (seconds) => {
-    if (seconds < 60) {
-        const waitSeconds = Math.max(1, seconds);
-        return `about ${waitSeconds} second${waitSeconds === 1 ? "" : "s"}`;
-    }
-    if (seconds < 3600) {
-        const minutes = Math.ceil(seconds / 60);
-        return `about ${minutes} minute${minutes === 1 ? "" : "s"}`;
-    }
-    const hours = Math.ceil(seconds / 3600);
-    return `about ${hours} hour${hours === 1 ? "" : "s"}`;
-};
-
 const generateResponse = async (prompt) => {
     if (!process.env.OPENROUTER_API_KEY) {
         const error = new Error(
@@ -103,30 +67,9 @@ const generateResponse = async (prompt) => {
         }
 
         if (res.status === 429) {
-            const retryAfterSeconds = getRetryAfterSeconds(res.headers);
-            const remainingHeader = res.headers.get("x-ratelimit-remaining");
-            const freeModelLimitReached =
-                remainingHeader !== null &&
-                remainingHeader.trim() !== "" &&
-                Number(remainingHeader) === 0;
-            const errorType = errorData?.error?.metadata?.error_type;
-            const providerCode = errorData?.error?.metadata?.provider_code;
-
-            console.warn("OpenRouter rate limit:", JSON.stringify({
-                model: process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free",
-                errorType,
-                providerCode,
-                freeModelLimitReached,
-                retryAfterSeconds
-            }));
-
-            const waitMessage = retryAfterSeconds === null
-                ? "Please try again later."
-                : `Please try again in ${formatWait(retryAfterSeconds)}.`;
-            const message = freeModelLimitReached
-                ? `Free-model request limit reached. ${waitMessage}`
-                : `AI provider is rate-limiting requests. ${waitMessage}`;
-            const error = new Error(message);
+            const error = new Error(
+                "AI request limit reached. Please wait and try again."
+            );
             error.statusCode = 429;
             throw error;
         }
