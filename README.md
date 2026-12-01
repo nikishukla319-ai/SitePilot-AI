@@ -105,6 +105,7 @@ Example:
 PORT=5000
 MONGODB_URL=your_mongodb_connection_string
 OPENROUTER_API_KEY=your_openrouter_api_key
+OPENROUTER_MODEL=deepseek/deepseek-v4-flash
 JWT_SECRET=your_long_random_secret
 FRONTEND_URL=http://localhost:5173
 STRIPE_SECRET_KEY=your_stripe_secret_key
@@ -112,6 +113,7 @@ STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
 ```
 
 Use the actual frontend URL and the exact environment variable names required by your code. Configure Stripe variables if you use billing and webhook functionality.
+`OPENROUTER_MODEL` is optional; it defaults to `deepseek/deepseek-v4-flash`. Choose a model available to your OpenRouter account. Paid models require sufficient account credits and spending limits.
 
 ### 5. Run the Application
 
