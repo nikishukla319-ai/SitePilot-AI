@@ -17,7 +17,7 @@ const generateResponse = async (prompt) => {
             "Content-Type": "application/json",
         },
         body: JSON.stringify({
-            model: process.env.OPENROUTER_MODEL || "deepseek/deepseek-v4-flash",
+            model: process.env.OPENROUTER_MODEL || "google/gemma-4-31b-it:free",
             messages: [
                 {
                     role: "system",
