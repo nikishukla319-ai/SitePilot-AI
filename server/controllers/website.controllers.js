@@ -384,6 +384,16 @@ Create these SPA pages/sections:
 
 Navigation must work using JavaScript without page reload.
 
+CRITICAL PAGE RULES:
+- Every item in the navigation bar MUST have its own separate, fully built page (a <section> or <div> with a unique id, e.g. id="page-menu").
+- Build ALL pages completely in the same HTML file. Never build only the Home page.
+- Each page must have real, detailed content, not placeholder text.
+- Write one JavaScript function (for example showPage(pageId)) that shows the selected page, hides the others, updates the active nav link, and scrolls to the top.
+- Every nav link and every button that mentions a page (such as "View Menu", "Contact Us", "Learn More") must call that function.
+- Show the Home page by default when the site first loads.
+- The ids used in the navigation links and in the JavaScript must exactly match the ids of the page elements.
+
+
 
 
 The Home page MUST look complete and professional.
