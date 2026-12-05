@@ -1,23 +1,24 @@
 
-const openRouterUrl = "https://openrouter.ai/api/v1/chat/completions";
+const geminiUrl =
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
 const generateResponse = async (prompt) => {
-    if (!process.env.OPENROUTER_API_KEY) {
+    if (!process.env.GEMINI_API_KEY) {
         const error = new Error(
-            "OpenRouter API key is missing in server environment variables."
+            "Gemini API key is missing in server environment variables."
         );
         error.statusCode = 500;
         throw error;
     }
 
-    const res = await fetch(openRouterUrl, {
+    const res = await fetch(geminiUrl, {
         method: "POST",
         headers: {
-            Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+            Authorization: `Bearer ${process.env.GEMINI_API_KEY}`,
             "Content-Type": "application/json",
         },
         body: JSON.stringify({
-            model: "deepseek/deepseek-v4-flash",
+            model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
             messages: [
                 {
                     role: "system",
@@ -36,45 +37,23 @@ const generateResponse = async (prompt) => {
 
     if (!res.ok) {
         const err = await res.text();
-        let errorData = {};
+        console.error("Gemini error:", res.status, err);
 
-        try {
-            errorData = JSON.parse(err);
-        } catch {
-            errorData = {};
-        }
-
-        const errorCode = errorData?.error?.code;
-        const errorMessage = errorData?.error?.message || "";
-
-        if (
-            errorCode === 402 &&
-            errorMessage.includes("in_flight_budget_exhausted")
-        ) {
+        if (res.status === 429) {
             const error = new Error(
-                "AI is busy right now. Please wait 2 minutes and try again."
+                "AI request limit reached. Please wait a minute and try again."
             );
             error.statusCode = 429;
             throw error;
         }
 
-        if (errorCode === 402) {
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
             const error = new Error(
-                "AI service credits are unavailable. Please check the selected model and account limits."
+                "Gemini API key or model is invalid. Please check server settings."
             );
             error.statusCode = 503;
             throw error;
         }
-
-        if (res.status === 429) {
-            const error = new Error(
-                "AI request limit reached. Please wait and try again."
-            );
-            error.statusCode = 429;
-            throw error;
-        }
-
-        console.error("OpenRouter error:", err);
 
         const error = new Error(
             "Website generation is temporarily unavailable. Please try again later."
@@ -92,10 +71,9 @@ const generateResponse = async (prompt) => {
 
     if (!choice?.message?.content) {
         console.error(
-            "OpenRouter returned no content:",
+            "Gemini returned no content:",
             JSON.stringify(data).slice(0, 1500)
         );
-
         const error = new Error(
             "AI returned an empty response. Please try again."
         );
